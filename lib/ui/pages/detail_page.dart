@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
+import '../../services/media_saver.dart';
 import '../i18n.dart';
+import '../qr_image.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/format.dart';
@@ -12,6 +14,18 @@ import '../widgets.dart';
 class DetailPage extends StatelessWidget {
   const DetailPage({super.key, required this.app});
   final ApkApp app;
+
+  /// يحفظ رمز QR كصورة في معرض الهاتف.
+  Future<void> _saveQr(BuildContext context, String data) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final png = await renderQrPng(data, app.name);
+      await MediaSaver.savePng(png, 'qr_${app.token}_${DateTime.now().millisecondsSinceEpoch}.png');
+      messenger.showSnackBar(SnackBar(content: Text(tr0('تم حفظ الصورة في المعرض'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('${tr0('تعذّر حفظ الصورة')}: $e')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +108,16 @@ class DetailPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Text('رمز QR تلقائي يفتح صفحة التحميل عند المسح (يستخدم الرابط العام إن كان النفق شغّالاً).',
-                        style: TextStyle(color: context.cs.onSurfaceVariant)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('رمز QR تلقائي يفتح صفحة التحميل عند المسح (يستخدم الرابط العام إن كان النفق شغّالاً).',
+                          style: TextStyle(color: context.cs.onSurfaceVariant)),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => _saveQr(context, pub ?? link),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('حفظ كصورة'),
+                      ),
+                    ]),
                   ),
                 ]),
               ),

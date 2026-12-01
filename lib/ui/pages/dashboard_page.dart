@@ -36,12 +36,10 @@ class DashboardPage extends StatelessWidget {
       const SizedBox(height: 14),
       const _Hero(),
       const SizedBox(height: 10),
-      Row(children: [
-        _Stat(Icons.apps_rounded, 'تطبيقات', '${store.apps.length}'),
-        const SizedBox(width: 8),
-        _Stat(Icons.download_rounded, 'تحميلات', '$downloads'),
-        const SizedBox(width: 8),
-        _Stat(Icons.storage_rounded, 'مساحة', ltr(fmtSize(bytes))),
+      _StatsStrip([
+        (Icons.apps_rounded, 'تطبيقات', '${store.apps.length}'),
+        (Icons.download_rounded, 'تحميلات', '$downloads'),
+        (Icons.storage_rounded, 'مساحة', ltr(fmtSize(bytes))),
       ]),
       const SizedBox(height: 18),
       Row(children: [
@@ -60,6 +58,7 @@ class DashboardPage extends StatelessWidget {
       const SizedBox(height: 8),
       if (store.apps.isEmpty) const _Empty(),
       for (final a in store.apps) _AppTile(app: a),
+      if (store.apps.isNotEmpty && store.apps.length <= 2) const _TipCard(),
     ]);
   }
 }
@@ -103,7 +102,7 @@ class _Hero extends StatelessWidget {
     final Widget? action;
     if (!store.running) {
       action = FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
         onPressed: () => store.setServer(true),
         icon: const Icon(Icons.play_arrow_rounded),
         label: const Text('تشغيل السيرفر'),
@@ -112,7 +111,7 @@ class _Hero extends StatelessWidget {
       action = Row(children: [
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             onPressed: () => copyLink(context, store.publicUrl!),
             icon: const Icon(Icons.copy_rounded, size: 16),
             label: const Text('نسخ الرابط'),
@@ -145,7 +144,7 @@ class _Hero extends StatelessWidget {
       action = Row(children: [
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             onPressed: store.retryTunnel,
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('إعادة المحاولة'),
@@ -160,7 +159,7 @@ class _Hero extends StatelessWidget {
       ]);
     } else if (store.online) {
       action = FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
         onPressed: () => store.setTunnel(true),
         icon: const Icon(Icons.public_rounded, size: 18),
         label: const Text('تفعيل الوصول من الإنترنت'),
@@ -191,7 +190,7 @@ class _Hero extends StatelessWidget {
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(sub,
-                    maxLines: 3,
+                    maxLines: 7,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
               ],
@@ -227,32 +226,63 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.icon, this.label, this.value);
-  final IconData icon;
-  final String label;
-  final String value;
+/// شريط إحصائيات موحّد: بطاقة واحدة بثلاث خلايا يفصلها خطان رفيعان.
+class _StatsStrip extends StatelessWidget {
+  const _StatsStrip(this.items);
+  final List<(IconData, String, String)> items;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: SizedBox(
-          height: 92,
-          child: Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(11),
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: SizedBox(
+        height: 88,
+        child: Row(children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) VerticalDivider(width: 1, thickness: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(items[i].$1, size: 18, color: cs.primary),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(items[i].$3, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(items[i].$2, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+                ]),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// نصيحة تظهر حين يكون عدد التطبيقات قليلاً.
+class _TipCard extends StatelessWidget {
+  const _TipCard();
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const IconBadge(Icons.lightbulb_outline_rounded, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                IconBadge(icon, size: 26),
-                const Spacer(),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                ),
-                Text(label, style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 11)),
+                const Text('نصيحة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text('شارك رابط التحميل أو رمز QR مع من تريد، وعطّل الرابط متى شئت من صفحة التطبيق.',
+                    style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12, height: 1.6)),
               ]),
             ),
-          ),
+          ]),
         ),
       );
 }
@@ -301,7 +331,17 @@ class _AppTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   ),
-                  if (!app.enabled) ...[
+                  if (app.enabled) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text('نشط', style: TextStyle(color: cs.primary, fontSize: 10)),
+                    ),
+                  ] else ...[
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -325,6 +365,10 @@ class _AppTile extends StatelessWidget {
                   Icon(Icons.download_rounded, size: 13, color: cs.onSurfaceVariant),
                   const SizedBox(width: 3),
                   Text('${app.downloads}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+                  if (app.enabled && store.publicUrl != null) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.public_rounded, size: 13, color: cs.primary),
+                  ],
                 ]),
               ]),
             ),
