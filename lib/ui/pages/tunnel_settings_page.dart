@@ -72,7 +72,7 @@ class _TunnelSettingsPageState extends State<TunnelSettingsPage> {
       body: ListView(padding: const EdgeInsets.all(20), children: [
         SegmentedButton<TunnelProvider>(
           segments: const [
-            ButtonSegment(value: TunnelProvider.localhostRun, label: Text('مؤقت')),
+            ButtonSegment(value: TunnelProvider.pinggy, label: Text('مؤقت')),
             ButtonSegment(value: TunnelProvider.ngrok, label: Text('ngrok')),
             ButtonSegment(value: TunnelProvider.custom, label: Text('خادمي')),
           ],
@@ -80,8 +80,8 @@ class _TunnelSettingsPageState extends State<TunnelSettingsPage> {
           onSelectionChanged: (s) => setState(() => provider = s.first),
         ),
         const SizedBox(height: 20),
-        if (provider == TunnelProvider.localhostRun)
-          _help('رابط عشوائي مجاني يتغيّر عند كل إعادة اتصال. لا يحتاج أي إعداد.'),
+        if (provider == TunnelProvider.pinggy)
+          _help('رابط عشوائي مجاني يتغيّر عند كل إعادة اتصال، وينتهي بعد 60 دقيقة ويتجدد تلقائياً. لا يحتاج أي إعداد.'),
         if (provider == TunnelProvider.ngrok) ...[
           _help('رابط ثابت مجاني:\n'
               '١) أنشئ حساباً على ngrok.com\n'
