@@ -28,6 +28,11 @@ class TunnelService {
     'www.localhost.run',
   };
   static const _okSuffix = ['lhr.life', 'localhost.run'];
+  // اسم النطاق وحده بدون http (يظهر في مخرجات JSON مثل "address":"abc.lhr.life")
+  static final _bareHost = RegExp(
+    r'[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:lhr\.life|localhost\.run)',
+    caseSensitive: false,
+  );
 
   /// يزيل رموز الألوان والتحكم التي قد تقطع الرابط.
   String _clean(String t) => t
@@ -47,6 +52,10 @@ class TunnelService {
       if (_ignoreHosts.contains(h)) continue;
       if (_okSuffix.any((x) => h == x || h.endsWith('.$x'))) return 'https://$h';
       if (loose) fallback ??= 'https://$h';
+    }
+    for (final m in _bareHost.allMatches(text)) {
+      final h = m.group(0)!.toLowerCase();
+      if (!_ignoreHosts.contains(h)) return 'https://$h';
     }
     return fallback; // (وضع التساهل فقط) أي رابط غير مستبعد
   }
@@ -137,9 +146,15 @@ class TunnelService {
         url = c.publicUrl.trim();
         await _confirm(await _stage('open shell', client.shell(), 10));
       case TunnelProvider.localhostRun:
-        // localhost.run لا يرد على طلب pty فنفتح الجلسة بدونه
-        final shell = await _stage('open shell', client.shell(pty: null), 10);
-        url = await _stage('wait for public URL', _readUrl(shell), 25, extra: () => _lastOut);
+        // localhost.run قد لا يرد على طلب shell؛ نجرّبه قليلاً ثم ننتقل إلى exec مع --output json
+        SSHSession? session;
+        try {
+          session = await _stage('open shell', client.shell(pty: null), 6);
+        } catch (_) {
+          _log('shell not answered, trying exec --output json');
+        }
+        session ??= await _stage('open exec --output json', client.execute('--output json'), 8);
+        url = await _stage('wait for public URL', _readUrl(session), 25, extra: () => _lastOut);
     }
     _log('URL $url');
     return (
