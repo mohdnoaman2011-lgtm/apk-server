@@ -1,12 +1,12 @@
-enum TunnelProvider { localhostRun, ngrok, custom }
+enum TunnelProvider { pinggy, ngrok, custom }
 
 /// إعدادات النفق. كل الأنواع تعمل عبر SSH (بدون ملفات تنفيذية إضافية):
-///  • localhostRun: رابط عشوائي مؤقت (مجاني)
+///  • pinggy:  رابط مؤقت مجاني عبر المنفذ 443
 ///  • ngrok:        نطاق ثابت مجاني من حساب ngrok
 ///  • custom:       خادمك الخاص (VPS) بنطاقك أنت
 class TunnelConfig {
   TunnelConfig({
-    this.provider = TunnelProvider.localhostRun,
+    this.provider = TunnelProvider.pinggy,
     this.ngrokToken = '',
     this.ngrokDomain = '',
     this.host = '',
@@ -31,14 +31,14 @@ class TunnelConfig {
       ngrokDomain.trim().replaceFirst(RegExp(r'^https?://'), '').replaceAll('/', '');
 
   bool get isValid => switch (provider) {
-        TunnelProvider.localhostRun => true,
+        TunnelProvider.pinggy => true,
         TunnelProvider.ngrok => ngrokToken.trim().isNotEmpty && ngrokHost.isNotEmpty,
         TunnelProvider.custom =>
           host.trim().isNotEmpty && user.trim().isNotEmpty && publicUrl.trim().isNotEmpty,
       };
 
   String get label => switch (provider) {
-        TunnelProvider.localhostRun => 'رابط مؤقت (localhost.run)',
+        TunnelProvider.pinggy => 'رابط مؤقت (Pinggy)',
         TunnelProvider.ngrok => 'رابط ثابت (ngrok)',
         TunnelProvider.custom => 'خادمي الخاص',
       };
@@ -58,7 +58,7 @@ class TunnelConfig {
   factory TunnelConfig.fromJson(Map<String, dynamic> j) => TunnelConfig(
         provider: TunnelProvider.values.firstWhere(
           (e) => e.name == j['provider'],
-          orElse: () => TunnelProvider.localhostRun,
+          orElse: () => TunnelProvider.pinggy,
         ),
         ngrokToken: (j['ngrokToken'] as String?) ?? '',
         ngrokDomain: (j['ngrokDomain'] as String?) ?? '',
