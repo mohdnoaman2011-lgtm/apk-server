@@ -153,8 +153,9 @@ class TunnelService {
         } catch (_) {
           _log('shell not answered, trying exec --output json');
         }
-        session ??= await _stage('open exec --output json', client.execute('--output json'), 8);
-        url = await _stage('wait for public URL', _readUrl(session), 25, extra: () => _lastOut);
+        final SSHSession active = session ??
+            await _stage<SSHSession>('open exec --output json', client.execute('--output json'), 8);
+        url = await _stage('wait for public URL', _readUrl(active), 25, extra: () => _lastOut);
     }
     _log('URL $url');
     return (
