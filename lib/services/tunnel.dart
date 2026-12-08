@@ -13,6 +13,8 @@ import 'tunnel_key.dart';
 ///  • pinggy: رابط مؤقت مجاني عبر المنفذ 443 (يعمل مع dartssh2 ويطبع الرابط في الجلسة)
 ///  • ngrok:  نطاق ثابت مجاني
 ///  • custom: خادمك الخاص
+typedef TunnelResult = ({String url, Future<void> closed});
+
 class TunnelService {
   TunnelService(this.localPort, {this.onLog});
 
@@ -23,7 +25,19 @@ class TunnelService {
   // أحرف الرابط فقط: تتوقف عند رموز الجداول (│) التي تلصق الروابط ببعضها في واجهة Pinggy
   static final _anyUrl = RegExp(r"https?://[A-Za-z0-9._~:/?#@%+=&-]+");
   // روابط تظهر في رسائل الخادم لكنها ليست رابط النفق
-  static const _ignoreHosts = {'dashboard.pinggy.io', 'pinggy.io', 'www.pinggy.io'};
+  static const _ignoreHosts = {
+    'dashboard.pinggy.io',
+    'pinggy.io',
+    'www.pinggy.io',
+    'admin.localhost.run',
+    'localhost.run',
+    'www.localhost.run',
+  };
+  // اسم النطاق وحده بدون http (يظهر في مخرجات JSON مثل "address":"abc.lhr.life")
+  static final _bareHost = RegExp(
+    r'[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:lhr\.life|localhost\.run)',
+    caseSensitive: false,
+  );
 
   void _log(String m) => onLog?.call(m);
 
@@ -34,8 +48,13 @@ class TunnelService {
       final uri = Uri.tryParse(u);
       if (uri == null || uri.host.isEmpty || uri.scheme != 'https') continue;
       final h = uri.host.toLowerCase();
-      if (_ignoreHosts.contains(h) || !h.contains('pinggy')) continue;
+      if (_ignoreHosts.contains(h)) continue;
+      if (!(h.contains('pinggy') || h.endsWith('lhr.life') || h.endsWith('localhost.run'))) continue;
       return 'https://$h';
+    }
+    for (final m in _bareHost.allMatches(text)) {
+      final h = m.group(0)!.toLowerCase();
+      if (!_ignoreHosts.contains(h)) return 'https://$h';
     }
     return null;
   }
@@ -56,22 +75,35 @@ class TunnelService {
   }
 
   /// يفتح النفق ويعيد الرابط العام، و[closed] يكتمل عند انقطاع النفق.
-  Future<({String url, Future<void> closed})> start(TunnelConfig c) async {
+  /// localhost.run: نجرّب أمر exec مع --output json أولاً ثم shell (لا نعرف أيهما يردّ، والسجل يوضّح).
+  Future<TunnelResult> start(TunnelConfig c) async {
+    if (c.provider != TunnelProvider.localhostRun) return _startOnce(c);
+    try {
+      return await _startOnce(c, lhrExec: true);
+    } catch (e) {
+      _log('exec mode failed ($e); retrying with shell');
+      return _startOnce(c, lhrExec: false);
+    }
+  }
+
+  Future<TunnelResult> _startOnce(TunnelConfig c, {bool lhrExec = true}) async {
     await stop();
     final p = c.provider;
 
     final host = switch (p) {
       TunnelProvider.pinggy => 'a.pinggy.io',
+      TunnelProvider.localhostRun => 'localhost.run',
       TunnelProvider.ngrok => 'connect.ngrok-agent.com',
       TunnelProvider.custom => c.host.trim(),
     };
     final port = switch (p) {
       TunnelProvider.pinggy => 443,
       TunnelProvider.custom => c.port,
-      TunnelProvider.ngrok => 22,
+      TunnelProvider.localhostRun || TunnelProvider.ngrok => 22,
     };
     final user = switch (p) {
       TunnelProvider.pinggy => 'a',
+      TunnelProvider.localhostRun => 'nokey',
       TunnelProvider.ngrok => 'v2',
       TunnelProvider.custom => c.user.trim(),
     };
@@ -86,8 +118,8 @@ class TunnelService {
     final client = SSHClient(
       socket,
       username: user,
-      identities: p == TunnelProvider.pinggy ? SSHKeyPair.fromPem(kTunnelKey) : null,
-      onPasswordRequest: () => secret,
+      identities: (p == TunnelProvider.pinggy || p == TunnelProvider.localhostRun) ? SSHKeyPair.fromPem(kTunnelKey) : null,
+      onPasswordRequest: p == TunnelProvider.localhostRun ? null : () => secret,
       keepAliveInterval: const Duration(seconds: 20),
     );
     _client = client;
@@ -99,6 +131,7 @@ class TunnelService {
     };
     final bindPort = switch (p) {
       TunnelProvider.pinggy => 0,
+      TunnelProvider.localhostRun => 80,
       TunnelProvider.ngrok => 443,
       TunnelProvider.custom => c.remotePort,
     };
@@ -124,6 +157,11 @@ class TunnelService {
       case TunnelProvider.pinggy:
         final shell = await _stage('open shell', client.shell(), 10);
         url = await _stage('wait for public URL', _readUrl(shell), 20);
+      case TunnelProvider.localhostRun:
+        final SSHSession session = lhrExec
+            ? await _stage<SSHSession>('open exec --output json', client.execute('--output json'), 8)
+            : await _stage<SSHSession>('open shell (no pty)', client.shell(pty: null), 8);
+        url = await _stage('wait for public URL', _readUrl(session), 20);
     }
     _log('URL $url');
     return (
