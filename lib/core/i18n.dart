@@ -141,4 +141,5 @@ const _en = <String, String>{
   'نشط': 'Active',
   'نصيحة': 'Tip',
   'شارك رابط التحميل أو رمز QR مع من تريد، وعطّل الرابط متى شئت من صفحة التطبيق.': 'Share the download link or QR code with anyone, and disable the link whenever you like from the app page.',
+  'رابط مؤقت بلا مدة محددة، لكنه قد لا يعمل مع هذا التطبيق (قد يرفض الخادم فتح الجلسة). جرّبه، وإن فشل فراجع سجل النفق.': 'A temporary link with no fixed duration, but it may not work with this app (the server may refuse to open the session). Try it, and check the tunnel log if it fails.',
 };
