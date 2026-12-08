@@ -1,4 +1,4 @@
-enum TunnelProvider { pinggy, ngrok, custom }
+enum TunnelProvider { pinggy, localhostRun, ngrok, custom }
 
 /// إعدادات النفق. كل الأنواع تعمل عبر SSH (بدون ملفات تنفيذية إضافية):
 ///  • pinggy:  رابط مؤقت مجاني عبر المنفذ 443
@@ -31,7 +31,7 @@ class TunnelConfig {
       ngrokDomain.trim().replaceFirst(RegExp(r'^https?://'), '').replaceAll('/', '');
 
   bool get isValid => switch (provider) {
-        TunnelProvider.pinggy => true,
+        TunnelProvider.pinggy || TunnelProvider.localhostRun => true,
         TunnelProvider.ngrok => ngrokToken.trim().isNotEmpty && ngrokHost.isNotEmpty,
         TunnelProvider.custom =>
           host.trim().isNotEmpty && user.trim().isNotEmpty && publicUrl.trim().isNotEmpty,
@@ -39,6 +39,7 @@ class TunnelConfig {
 
   String get label => switch (provider) {
         TunnelProvider.pinggy => 'رابط مؤقت (Pinggy)',
+        TunnelProvider.localhostRun => 'رابط مؤقت (localhost.run)',
         TunnelProvider.ngrok => 'رابط ثابت (ngrok)',
         TunnelProvider.custom => 'خادمي الخاص',
       };
