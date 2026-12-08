@@ -133,7 +133,8 @@ class SettingsPage extends StatelessWidget {
           onSelectionChanged: (s) => store.setLang(s.first),
         ),
       ),
-      if (store.tunnelConfig.provider == TunnelProvider.pinggy)
+      if (store.tunnelConfig.provider == TunnelProvider.pinggy ||
+          store.tunnelConfig.provider == TunnelProvider.localhostRun)
         const Card(
           child: ListTile(
             leading: Icon(Icons.info_outline_rounded),
