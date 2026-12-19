@@ -17,48 +17,49 @@ class DashboardPage extends StatelessWidget {
     final cs = context.cs;
     final downloads = store.apps.fold<int>(0, (s, a) => s + a.downloads);
     final bytes = store.apps.fold<int>(0, (s, a) => s + a.versions.fold(0, (x, v) => x + v.size));
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 104), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), children: [
       // ── الترويسة: الشعار والاسم + حالة السيرفر ──
-      Row(children: [
-        const BrandMark(size: 42),
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        const BrandMark(size: 44),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const LtrText('Apk Server',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.3)),
-            const SizedBox(height: 2),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+            const SizedBox(height: 1),
             Text('خادم تطبيقاتك الشخصي',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11.5)),
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
           ]),
         ),
         const StatusChip(),
       ]),
-      const SizedBox(height: 14),
-      const _Hero(),
-      const SizedBox(height: 10),
-      _StatsStrip([
-        (Icons.apps_rounded, 'تطبيقات', '${store.apps.length}'),
-        (Icons.download_rounded, 'تحميلات', '$downloads'),
-        (Icons.storage_rounded, 'مساحة', ltr(fmtSize(bytes))),
-      ]),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
+      // مطابقة للتصميم: لا بطاقة اتصال في الحالة الاعتيادية (محلي وبلا نفق)، وتظهر عند أي حالة تستدعي الانتباه
+      if (!store.running ||
+          !store.online ||
+          store.publicUrl != null ||
+          store.tunnelBusy ||
+          (store.tunnelOn && store.tunnelError != null)) ...[
+        const _Hero(),
+        const SizedBox(height: 10),
+      ],
       Row(children: [
-        const Text('تطبيقاتي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-          decoration: BoxDecoration(
-            color: cs.primary.withValues(alpha: .14),
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text('${store.apps.length}',
-              style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700, fontSize: 11.5)),
-        ),
+        _StatCard(Icons.apps_rounded, 'تطبيقات', '${store.apps.length}'),
+        const SizedBox(width: 10),
+        _StatCard(Icons.download_rounded, 'تحميلات', '$downloads'),
+        const SizedBox(width: 10),
+        _StatCard(Icons.storage_rounded, 'مساحة', ltr(fmtSize(bytes))),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: 22),
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        const Text('تطبيقاتي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Spacer(),
+        Text('${store.apps.length} ${tr(context, 'تطبيق')}',
+            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+      ]),
+      const SizedBox(height: 10),
       if (store.apps.isEmpty) const _Empty(),
       for (final a in store.apps) _AppTile(app: a),
-      if (store.apps.isNotEmpty && store.apps.length <= 2) const _TipCard(),
     ]);
   }
 }
@@ -226,65 +227,38 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// شريط إحصائيات موحّد: بطاقة واحدة بثلاث خلايا يفصلها خطان رفيعان.
-class _StatsStrip extends StatelessWidget {
-  const _StatsStrip(this.items);
-  final List<(IconData, String, String)> items;
+/// بطاقة إحصاء: أيقونة فوق القيمة فوق الوصف، بتوسيط كامل.
+class _StatCard extends StatelessWidget {
+  const _StatCard(this.icon, this.label, this.value);
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
-    return Card(
-      margin: EdgeInsets.zero,
+    return Expanded(
       child: SizedBox(
-        height: 88,
-        child: Row(children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) VerticalDivider(width: 1, thickness: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(items[i].$1, size: 18, color: cs.primary),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(items[i].$3, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(items[i].$2, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
-                ]),
+        height: 92,
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 18, color: cs.primary),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               ),
-            ),
-          ],
-        ]),
+              const SizedBox(height: 1),
+              Text(label, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11.5)),
+            ]),
+          ),
+        ),
       ),
     );
   }
-}
-
-/// نصيحة تظهر حين يكون عدد التطبيقات قليلاً.
-class _TipCard extends StatelessWidget {
-  const _TipCard();
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const IconBadge(Icons.lightbulb_outline_rounded, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('نصيحة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 3),
-                Text('شارك رابط التحميل أو رمز QR مع من تريد، وعطّل الرابط متى شئت من صفحة التطبيق.',
-                    style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12, height: 1.6)),
-              ]),
-            ),
-          ]),
-        ),
-      );
 }
 
 class _Empty extends StatelessWidget {
@@ -310,6 +284,7 @@ class _AppTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
+    final tone = app.enabled ? cs.primary : cs.secondary;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -318,10 +293,10 @@ class _AppTile extends StatelessWidget {
           MaterialPageRoute(builder: (_) => DetailPage(app: app)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(11),
+          padding: const EdgeInsets.all(12),
           child: Row(children: [
-            AppIcon(app, size: 46),
-            const SizedBox(width: 14),
+            AppIcon(app, size: 48),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -329,54 +304,40 @@ class _AppTile extends StatelessWidget {
                     child: Text(app.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
-                  if (app.enabled) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: .14),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text('نشط', style: TextStyle(color: cs.primary, fontSize: 10)),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: tone.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: tone.withValues(alpha: .35)),
                     ),
-                  ] else ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: cs.secondary.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text('معطّل', style: TextStyle(color: cs.secondary, fontSize: 10)),
-                    ),
-                  ],
+                    child: Text(app.enabled ? 'نشط' : 'معطّل', style: TextStyle(color: tone, fontSize: 10.5)),
+                  ),
                 ]),
                 const SizedBox(height: 5),
-                Row(children: [
-                  Flexible(
-                    child: Text(ltr('v${app.current.versionName} · ${fmtSize(app.current.size)}'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(Icons.download_rounded, size: 13, color: cs.onSurfaceVariant),
-                  const SizedBox(width: 3),
-                  Text('${app.downloads}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
-                  if (app.enabled && store.publicUrl != null) ...[
-                    const SizedBox(width: 12),
-                    Icon(Icons.public_rounded, size: 13, color: cs.primary),
-                  ],
-                ]),
+                Text(
+                  '${ltr('v${app.current.versionName} · ${fmtSize(app.current.size)}')} · ${app.downloads} ${tr(context, 'تحميل')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                ),
               ]),
             ),
             const SizedBox(width: 8),
-            IconButton.filledTonal(
+            IconButton(
               tooltip: tr(context, 'نسخ الرابط'),
-              icon: Icon(Icons.copy_rounded, size: 18, color: cs.primary),
-              style: IconButton.styleFrom(backgroundColor: cs.primary.withValues(alpha: .12)),
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              style: IconButton.styleFrom(
+                fixedSize: const Size(40, 40),
+                backgroundColor: cs.onSurface.withValues(alpha: .06),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+              ),
               onPressed: () => copyLink(context, store.link(app)),
             ),
           ]),
