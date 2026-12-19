@@ -78,7 +78,15 @@ class StatusChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: .45)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.circle, size: 8, color: color),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+            boxShadow: [BoxShadow(color: color.withValues(alpha: .65), blurRadius: 6)],
+          ),
+        ),
         const SizedBox(width: 6),
         Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: dense ? 11 : 12)),
       ]),

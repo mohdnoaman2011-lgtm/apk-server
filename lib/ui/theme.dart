@@ -7,6 +7,7 @@ const kSurface = Color(0xFF11223F);
 const kBorder = Color(0xFF1D3358);
 const kMuted = Color(0xFF8CA2C2);
 const kGreen = Color(0xFF22E5C0); // النعناعي
+const kDeep = Color(0xFF070E1C); // خلفية التطبيق الداكنة
 
 extension ThemeColors on BuildContext {
   ColorScheme get cs => Theme.of(this).colorScheme;
@@ -19,15 +20,15 @@ ThemeData buildTheme(Brightness b) {
   final cs = ColorScheme.fromSeed(seedColor: kGreen, brightness: b).copyWith(
     primary: dark ? kGreen : const Color(0xFF0A7C70),
     onPrimary: dark ? const Color(0xFF04201B) : Colors.white,
-    surface: dark ? kBg : const Color(0xFFF4F8FB),
+    surface: dark ? kDeep : const Color(0xFFF4F8FB),
     onSurface: dark ? const Color(0xFFE8EEF7) : const Color(0xFF0E1F33),
     onSurfaceVariant: dark ? kMuted : const Color(0xFF54677E),
-    outlineVariant: dark ? kBorder : const Color(0xFFD8E3EC),
+    outlineVariant: dark ? const Color(0x1FFFFFFF) : const Color(0xFFD8E3EC),
     tertiary: dark ? const Color(0xFF7CC4FF) : const Color(0xFF0B63CE),
     secondary: dark ? const Color(0xFFFFB74D) : const Color(0xFFB26A00),
     error: dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E),
   );
-  final card = dark ? kSurface : Colors.white;
+  final card = dark ? const Color(0x0FFFFFFF) : Colors.white; // زجاجي
   // الخط الموحّد للتطبيق كله
   final tt = GoogleFonts.ibmPlexSansArabicTextTheme(ThemeData(brightness: b).textTheme)
       .apply(fontSizeFactor: .92, bodyColor: cs.onSurface, displayColor: cs.onSurface);
@@ -49,6 +50,15 @@ ThemeData buildTheme(Brightness b) {
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: cs.outlineVariant),
       ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? cs.onPrimary : cs.onSurface.withValues(alpha: .9),
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? cs.primary : cs.onSurface.withValues(alpha: .14),
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll<Color?>(Colors.transparent),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: dark ? const Color(0xFF0D1D3A) : Colors.white,
