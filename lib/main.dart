@@ -27,13 +27,19 @@ class ApkServerApp extends StatelessWidget {
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),
             themeMode: store.themeMode,
-            builder: (c, child) => LangScope(
-              lang: lang,
-              child: Directionality(
-                textDirection: lang == AppLang.ar ? TextDirection.rtl : TextDirection.ltr,
-                child: child!,
-              ),
-            ),
+            builder: (c, child) {
+              final mq = MediaQuery.of(c);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.0)),
+                child: LangScope(
+                  lang: lang,
+                  child: Directionality(
+                    textDirection: lang == AppLang.ar ? TextDirection.rtl : TextDirection.ltr,
+                    child: child!,
+                  ),
+                ),
+              );
+            },
             home: const Bootstrap(),
           );
         },
