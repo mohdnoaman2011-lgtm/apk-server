@@ -146,6 +146,5 @@ const _en = <String, String>{
   'التخصيص': 'Customization',
   'العمل في الخلفية': 'Run in background',
   'حتى لا يوقفه النظام': "So the system doesn't stop it",
-  'الوصول من الإنترنت': 'Internet access',
   'ينشئ رابط https عاماً': 'Creates a public https link',
 };
